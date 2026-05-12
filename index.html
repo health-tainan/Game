@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>誰是臥底</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hidden-screen { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased selection:bg-blue-200">
+
+    <!-- 畫面 1: 遊戲設定 -->
+    <div id="screen-setup" class="w-full max-w-md mx-auto flex flex-col min-h-screen p-6 justify-center fade-in">
+        <div class="bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
+            <div class="text-center mb-8">
+                <span class="text-5xl mb-4 block">🕵️‍♂️</span>
+                <h1 class="text-3xl font-black text-gray-800 tracking-tight">誰是臥底</h1>
+                <p class="text-gray-500 mt-2 font-medium">揪出那個與眾不同的人</p>
+            </div>
+
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">總玩家人數</label>
+                    <div class="flex items-center bg-gray-50 rounded-xl border border-gray-200 p-1">
+                        <button onclick="adjustCount('totalPlayers', -1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">-</button>
+                        <input type="number" id="totalPlayers" value="5" readonly class="flex-1 bg-transparent text-center font-bold text-xl text-gray-800 focus:outline-none">
+                        <button onclick="adjustCount('totalPlayers', 1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">+</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">臥底人數</label>
+                    <div class="flex items-center bg-gray-50 rounded-xl border border-gray-200 p-1">
+                        <button onclick="adjustCount('undercoverCount', -1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">-</button>
+                        <input type="number" id="undercoverCount" value="1" readonly class="flex-1 bg-transparent text-center font-bold text-xl text-gray-800 focus:outline-none">
+                        <button onclick="adjustCount('undercoverCount', 1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">+</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">白板人數 (沒有詞彙)</label>
+                    <div class="flex items-center bg-gray-50 rounded-xl border border-gray-200 p-1">
+                        <button onclick="adjustCount('whiteboardCount', -1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">-</button>
+                        <input type="number" id="whiteboardCount" value="0" readonly class="flex-1 bg-transparent text-center font-bold text-xl text-gray-800 focus:outline-none">
+                        <button onclick="adjustCount('whiteboardCount', 1)" class="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors font-bold text-xl">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full mt-8 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-md transition-transform transform active:scale-95 text-lg">
+                開始遊戲
+            </button>
+        </div>
+    </div>
+
+    <!-- 畫面 2: 傳遞手機提示 -->
+    <div id="screen-pass" class="hidden-screen w-full max-w-md mx-auto flex flex-col min-h-screen p-6 justify-center items-center text-center fade-in">
+        <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center text-4xl mb-6 shadow-inner">
+            📱
+        </div>
+        <h2 id="passPlayerName" class="text-3xl font-black text-gray-800 mb-2">請 玩家 1 準備</h2>
+        <p class="text-gray-500 mb-10 font-medium">請確認你是該玩家本人，再點擊查看詞彙</p>
+        <button onclick="showPlayerCard()" class="w-full max-w-xs bg-gray-800 hover:bg-gray-900 text-white font-bold py-4 rounded-xl shadow-lg transition-transform transform active:scale-95 text-lg">
+            查看我的詞彙
+        </button>
+    </div>
+
+    <!-- 畫面 3: 查看詞彙 -->
+    <div id="screen-card" class="hidden-screen w-full max-w-md mx-auto flex flex-col min-h-screen p-6 justify-center items-center text-center fade-in">
+        <h2 class="text-xl font-bold text-gray-500 mb-6">你的身分/詞彙是</h2>
+        <div class="bg-white border-2 border-gray-200 rounded-3xl w-full aspect-square flex flex-col items-center justify-center shadow-sm mb-10 p-4">
+            <span id="playerWord" class="text-4xl font-black text-gray-800 tracking-wider">蘋果</span>
+            <p id="whiteboardHint" class="text-sm text-red-500 font-bold mt-4 hidden">你沒有詞彙，請從別人的發言中猜測主題！</p>
+        </div>
+        <button onclick="nextPlayer()" class="w-full max-w-xs bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-transform transform active:scale-95 text-lg">
+            我記住了，隱藏詞彙
+        </button>
+    </div>
+
+    <!-- 畫面 4: 遊戲主畫面 -->
+    <div id="screen-game" class="hidden-screen w-full max-w-2xl mx-auto flex flex-col min-h-screen p-6 pt-12 fade-in">
+        <h2 class="text-3xl font-black text-center text-gray-800 mb-2">遊戲進行中</h2>
+        <div id="aliveCount" class="mb-6 flex flex-wrap justify-center gap-2">
+            <!-- 存活人數徽章會由 JS 生成 -->
+        </div>
+
+        <div class="flex justify-start mb-4 w-full">
+            <button id="godModeBtn" onclick="toggleGodMode()" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm font-bold transition-all flex items-center space-x-2">
+                <span>👁️ 上帝視角</span>
+            </button>
+        </div>
+
+        <div id="playersContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+            <!-- 玩家卡片會由 JS 生成 -->
+        </div>
+        <div class="mt-auto bg-blue-50 p-4 rounded-xl border border-blue-100">
+            <p class="text-center text-blue-800 font-bold text-sm">請大家輪流描述自己的詞彙。<br>討論結束後，點擊懷疑對象的「投票淘汰」按鈕。</p>
+        </div>
+    </div>
+
+    <!-- 畫面 5: 遊戲結束 -->
+    <div id="screen-end" class="hidden-screen w-full max-w-md mx-auto flex flex-col min-h-screen p-6 justify-center fade-in">
+        <div class="bg-white rounded-3xl shadow-xl p-8 border border-gray-100 text-center">
+            <h2 id="endTitle" class="text-3xl font-black mb-6 text-gray-800">遊戲結束</h2>
+            
+            <div id="endWords" class="mb-8">
+                <!-- 雙方詞彙由 JS 生成 -->
+            </div>
+
+            <div class="text-left mb-8">
+                <h3 class="font-bold text-gray-500 mb-3 border-b pb-2">玩家身分揭曉</h3>
+                <div id="endResultList" class="space-y-2">
+                    <!-- 玩家結果列表由 JS 生成 -->
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-4 rounded-xl shadow-md transition-transform transform active:scale-95 text-lg">
+                再來一局
+            </button>
+        </div>
+    </div>
+
+    <!-- 自訂彈出視窗 (Modal) 取代 alert() 和 confirm() -->
+    <div id="customModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl transform transition-transform scale-100">
+            <h3 id="modalTitle" class="text-xl font-black text-gray-800 mb-2">提示</h3>
+            <p id="modalMessage" class="text-gray-600 mb-6 font-medium whitespace-pre-line">訊息內容</p>
+            <div class="flex space-x-3" id="modalButtons">
+                <button id="modalCancel" class="flex-1 py-3 px-4 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-xl font-bold transition-colors hidden">取消</button>
+                <button id="modalConfirm" class="flex-1 py-3 px-4 bg-blue-600 text-white hover:bg-blue-700 rounded-xl font-bold transition-colors">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 題庫 (平民詞, 臥底詞) - 擴充至 50 組高難度、高度相似的詞彙
+        const wordBank = [
+            ["橘子", "柳丁"], ["水餃", "蒸餃"], ["鍋貼", "煎餃"], ["拿鐵", "卡布奇諾"], ["紅茶", "烏龍茶"],
+            ["氣泡水", "雪碧"], ["衛生紙", "面紙"], ["洗面乳", "卸妝油"], ["沐浴乳", "肥皂"], ["潤髮乳", "護髮素"],
+            ["護唇膏", "口紅"], ["粉底液", "遮瑕膏"], ["鉛筆", "自動鉛筆"], ["螢光筆", "彩色筆"], ["立可帶", "立可白"],
+            ["隨身碟", "行動硬碟"], ["行動電源", "充電插頭"], ["筆記型電腦", "平板電腦"], ["智慧手錶", "運動手環"], ["烤箱", "氣炸鍋"],
+            ["微波爐", "電鍋"], ["電風扇", "循環扇"], ["除濕機", "空氣清淨機"], ["暖暖包", "熱水袋"], ["高鐵", "火車"],
+            ["捷運", "輕軌"], ["公車", "遊覽車"], ["計程車", "Uber"], ["溜冰鞋", "直排輪"], ["網球", "羽毛球"],
+            ["棒球", "壘球"], ["游泳池", "水上樂園"], ["博物館", "美術館"], ["超市", "大賣場"], ["便利商店", "雜貨店"],
+            ["夜市", "老街"], ["夾腳拖", "拖鞋"], ["帆布鞋", "板鞋"], ["毛衣", "針織衫"], ["圍巾", "脖圍"],
+            ["漁夫帽", "鴨舌帽"], ["隱形眼鏡", "放大片"], ["海豹", "海獅"], ["烏龜", "鱉"], ["蜜蜂", "虎頭蜂"],
+            ["蝴蝶", "飛蛾"], ["鱷魚", "蜥蜴"], ["薯條", "薯餅"], ["雞排", "鹽酥雞"], ["壽司", "御飯糰"]
+        ];
+
+        // 遊戲狀態變數
+        let gameState = {
+            totalPlayers: 5,
+            undercoverCount: 1,
+            whiteboardCount: 0,
+            players: [], // 格式: { role: 'civilian' | 'undercover' | 'whiteboard', word: '...', status: 'alive' | 'out' }
+            currentPlayerIndex: 0,
+            civilianWord: '',
+            undercoverWord: '',
+            isGodMode: false
+        };
+
+        // DOM 元素清單
+        const screens = {
+            setup: document.getElementById('screen-setup'),
+            pass: document.getElementById('screen-pass'),
+            card: document.getElementById('screen-card'),
+            game: document.getElementById('screen-game'),
+            end: document.getElementById('screen-end')
+        };
+
+        // 自訂 Modal 邏輯
+        function showModal(title, message, showCancel, onConfirm) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = message;
+            
+            const modal = document.getElementById('customModal');
+            const cancelBtn = document.getElementById('modalCancel');
+            const confirmBtn = document.getElementById('modalConfirm');
+
+            modal.classList.remove('hidden');
+
+            if (showCancel) {
+                cancelBtn.classList.remove('hidden');
+                cancelBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                };
+            } else {
+                cancelBtn.classList.add('hidden');
+            }
+
+            // 確保移除舊的事件監聽器，避免重複觸發
+            const newConfirmBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+            
+            newConfirmBtn.onclick = () => {
+                modal.classList.add('hidden');
+                if (onConfirm) onConfirm();
+            };
+        }
+
+        // 畫面切換函數
+        function showScreen(screenId) {
+            Object.values(screens).forEach(screen => {
+                screen.classList.add('hidden-screen');
+            });
+            document.getElementById(screenId).classList.remove('hidden-screen');
+        }
+
+        // 調整人數
+        function adjustCount(elementId, delta) {
+            const el = document.getElementById(elementId);
+            let val = parseInt(el.value) + delta;
+            if (val < 0) val = 0;
+            if (elementId === 'totalPlayers' && val < 3) val = 3; // 最少3人
+            el.value = val;
+        }
+
+        // 開始遊戲：分配身分與詞彙
+        function startGame() {
+            gameState.totalPlayers = parseInt(document.getElementById('totalPlayers').value);
+            gameState.undercoverCount = parseInt(document.getElementById('undercoverCount').value);
+            gameState.whiteboardCount = parseInt(document.getElementById('whiteboardCount').value);
+            
+            const badGuysCount = gameState.undercoverCount + gameState.whiteboardCount;
+
+            // 基本防呆驗證
+            if (badGuysCount === 0) {
+                showModal('設定錯誤', '至少需要1名臥底或白板！', false);
+                return;
+            }
+            if (badGuysCount >= gameState.totalPlayers) {
+                showModal('設定錯誤', '平民人數必須大於臥底與白板的總和！', false);
+                return;
+            }
+
+            // 抽選題目
+            const randomPair = wordBank[Math.floor(Math.random() * wordBank.length)];
+            // 隨機決定哪個是平民詞，哪個是臥底詞，增加隨機性
+            const isReversed = Math.random() > 0.5;
+            gameState.civilianWord = isReversed ? randomPair[1] : randomPair[0];
+            gameState.undercoverWord = isReversed ? randomPair[0] : randomPair[1];
+
+            // 建立身分陣列並洗牌
+            let roles = [];
+            for (let i = 0; i < gameState.undercoverCount; i++) roles.push('undercover');
+            for (let i = 0; i < gameState.whiteboardCount; i++) roles.push('whiteboard');
+            while (roles.length < gameState.totalPlayers) roles.push('civilian');
+            
+            // Fisher-Yates 洗牌演算法
+            for (let i = roles.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [roles[i], roles[j]] = [roles[j], roles[i]];
+            }
+
+            // 分配給玩家
+            gameState.players = roles.map(role => {
+                let word = '';
+                if (role === 'civilian') word = gameState.civilianWord;
+                else if (role === 'undercover') word = gameState.undercoverWord;
+                else word = '無 (白板)';
+
+                return { role: role, word: word, status: 'alive' };
+            });
+
+            // 重置狀態
+            gameState.currentPlayerIndex = 0;
+            gameState.isGodMode = false;
+            
+            // 進入傳遞手機畫面
+            showScreen('screen-pass');
+            document.getElementById('passPlayerName').innerText = `請 玩家 ${gameState.currentPlayerIndex + 1} 準備`;
+        }
+
+        // 顯示該玩家卡片
+        function showPlayerCard() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            const wordEl = document.getElementById('playerWord');
+            const hintEl = document.getElementById('whiteboardHint');
+            
+            if (player.role === 'whiteboard') {
+                wordEl.innerText = "白板";
+                wordEl.className = "text-4xl font-black text-gray-800 tracking-wider mb-2";
+                hintEl.classList.remove('hidden');
+            } else {
+                wordEl.innerText = player.word;
+                wordEl.className = "text-4xl font-black text-gray-800 tracking-wider";
+                hintEl.classList.add('hidden');
+            }
+            showScreen('screen-card');
+        }
+
+        // 換下一個玩家查看
+        function nextPlayer() {
+            gameState.currentPlayerIndex++;
+            if (gameState.currentPlayerIndex < gameState.totalPlayers) {
+                showScreen('screen-pass');
+                document.getElementById('passPlayerName').innerText = `請 玩家 ${gameState.currentPlayerIndex + 1} 準備`;
+            } else {
+                // 所有人看完，進入遊戲主畫面
+                updateGameMainScreen();
+                showScreen('screen-game');
+            }
+        }
+
+        // 切換上帝視角
+        function toggleGodMode() {
+            gameState.isGodMode = !gameState.isGodMode;
+            renderGamePlay();
+            const btn = document.getElementById('godModeBtn');
+            if (gameState.isGodMode) {
+                btn.classList.remove('bg-gray-100', 'text-gray-600');
+                btn.classList.add('bg-purple-600', 'text-white', 'shadow-md', 'ring-2', 'ring-purple-200');
+            } else {
+                btn.classList.add('bg-gray-100', 'text-gray-600');
+                btn.classList.remove('bg-purple-600', 'text-white', 'shadow-md', 'ring-2', 'ring-purple-200');
+            }
+        }
+
+        // 更新遊戲主畫面資料
+        function updateGameMainScreen() {
+            const aliveCivilians = gameState.players.filter(p => p.role === 'civilian' && p.status === 'alive').length;
+            const aliveUndercovers = gameState.players.filter(p => p.role === 'undercover' && p.status === 'alive').length;
+            const aliveWhiteboards = gameState.players.filter(p => p.role === 'whiteboard' && p.status === 'alive').length;
+
+            let aliveCountHTML = `<span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-bold">存活平民: ${aliveCivilians}</span>`;
+            if (gameState.undercoverCount > 0) {
+                aliveCountHTML += `<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-bold">存活臥底: ${aliveUndercovers}</span>`;
+            }
+            if (gameState.whiteboardCount > 0) {
+                aliveCountHTML += `<span class="bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm font-bold">存活白板: ${aliveWhiteboards}</span>`;
+            }
+
+            document.getElementById('aliveCount').innerHTML = aliveCountHTML;
+            renderGamePlay();
+        }
+
+        // 渲染玩家卡片
+        function renderGamePlay() {
+            const container = document.getElementById('playersContainer');
+            container.innerHTML = '';
+
+            gameState.players.forEach((player, index) => {
+                if (player.status === 'alive') {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white border border-gray-100 rounded-2xl p-4 flex flex-col items-center shadow-sm relative pt-6';
+                    
+                    let roleLabel = '';
+                    if (player.role === 'civilian') roleLabel = '平民';
+                    if (player.role === 'undercover') roleLabel = '臥底';
+                    if (player.role === 'whiteboard') roleLabel = '白板';
+
+                    const godModeInfo = gameState.isGodMode ? 
+                        `<div class="absolute top-0 left-0 w-full text-center text-xs p-1 bg-purple-100 text-purple-800 rounded-t-2xl font-bold truncate px-2">
+                            ${roleLabel} : ${player.word}
+                        </div>` : '';
+
+                    const topMargin = gameState.isGodMode ? 'mt-3' : 'mt-0';
+
+                    card.innerHTML = `
+                        ${godModeInfo}
+                        <div class="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center text-xl font-bold text-gray-700 mb-3 ${topMargin}">
+                            ${index + 1}
+                        </div>
+                        <div class="text-base font-bold text-gray-800 mb-4">玩家 ${index + 1}</div>
+                        <button onclick="confirmVote(${index})" class="w-full py-2 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white rounded-xl font-bold transition-colors border border-red-100">
+                            投票淘汰
+                        </button>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        // 確認淘汰提示
+        function confirmVote(playerIndex) {
+            showModal(
+                '確認淘汰',
+                `確定要將「玩家 ${playerIndex + 1}」投票淘汰出局嗎？`,
+                true, // 顯示取消按鈕
+                () => executeVote(playerIndex) // 確認後執行的函數
+            );
+        }
+
+        // 執行淘汰
+        function executeVote(playerIndex) {
+            const player = gameState.players[playerIndex];
+            player.status = 'out';
+
+            let roleName = player.role === 'civilian' ? '平民' : (player.role === 'undercover' ? '臥底' : '白板');
+
+            // 顯示該玩家真實身分
+            showModal(
+                '淘汰結果揭曉',
+                `玩家 ${playerIndex + 1} 出局了！\n他的真實身分是：【 ${roleName} 】`,
+                false,
+                () => {
+                    updateGameMainScreen();
+                    checkGameEnd();
+                }
+            );
+        }
+
+        // 檢查遊戲是否結束
+        function checkGameEnd() {
+            const aliveCivilians = gameState.players.filter(p => p.role === 'civilian' && p.status === 'alive').length;
+            const aliveUndercovers = gameState.players.filter(p => p.role === 'undercover' && p.status === 'alive').length;
+            const aliveWhiteboards = gameState.players.filter(p => p.role === 'whiteboard' && p.status === 'alive').length;
+
+            const badGuysAlive = aliveUndercovers + aliveWhiteboards;
+
+            if (badGuysAlive === 0) {
+                setTimeout(() => endGame('civilian'), 300);
+            } else if (badGuysAlive >= aliveCivilians) {
+                setTimeout(() => endGame('undercover'), 300);
+            }
+        }
+
+        // 遊戲結束畫面
+        function endGame(winner) {
+            showScreen('screen-end');
+            
+            const titleEl = document.getElementById('endTitle');
+            if (winner === 'civilian') {
+                titleEl.innerText = '🏆 平民陣營 獲勝！';
+                titleEl.className = 'text-3xl font-black mb-6 text-blue-600';
+            } else {
+                titleEl.innerText = '😈 臥底陣營 獲勝！';
+                titleEl.className = 'text-3xl font-black mb-6 text-red-600';
+            }
+
+            // 顯示雙方詞彙
+            let wordsHTML = `
+                <div class="flex justify-center items-stretch space-x-3 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-2xl flex-1 text-center border border-blue-100 flex flex-col justify-center">
+                        <div class="text-xs text-blue-600 font-bold mb-1">平民詞彙</div>
+                        <div class="text-xl font-black text-gray-800">${gameState.civilianWord}</div>
+                    </div>
+            `;
+            
+            if (gameState.undercoverCount > 0) {
+                wordsHTML += `
+                    <div class="flex items-center justify-center font-black text-gray-300 text-xl">VS</div>
+                    <div class="bg-red-50 p-4 rounded-2xl flex-1 text-center border border-red-100 flex flex-col justify-center">
+                        <div class="text-xs text-red-600 font-bold mb-1">臥底詞彙</div>
+                        <div class="text-xl font-black text-gray-800">${gameState.undercoverWord}</div>
+                    </div>
+                `;
+            }
+            wordsHTML += `</div>`;
+            document.getElementById('endWords').innerHTML = wordsHTML;
+
+            // 顯示所有玩家身分
+            const resultList = document.getElementById('endResultList');
+            resultList.innerHTML = '';
+            
+            gameState.players.forEach((p, i) => {
+                let roleName = p.role === 'civilian' ? '平民' : (p.role === 'undercover' ? '臥底' : '白板');
+                let colorCls = p.role === 'civilian' ? 'bg-blue-100 text-blue-800' : (p.role === 'undercover' ? 'bg-red-100 text-red-800' : 'bg-gray-200 text-gray-800');
+                let statusIcon = p.status === 'alive' ? '👑 存活' : '💀 淘汰';
+                let opacityCls = p.status === 'alive' ? 'opacity-100' : 'opacity-60';
+
+                resultList.innerHTML += `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl mb-2 ${opacityCls}">
+                        <div class="font-bold text-gray-700">玩家 ${i + 1} <span class="text-sm ml-1">${statusIcon}</span></div>
+                        <div class="px-3 py-1 rounded-full text-sm font-bold ${colorCls}">${roleName} (${p.word})</div>
+                    </div>
+                `;
+            });
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            showScreen('screen-setup');
+        }
+    </script>
+</body>
+</html>
